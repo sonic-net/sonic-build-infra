@@ -129,7 +129,7 @@ jobs:
           --bazel-option=--downloader_config="$RUNNER_TEMP/declared-tools-downloads.cfg"
       - name: Send ARM64 programs and their declared runtime to the native runner
         if: matrix.arch == 'AMD64'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sonic-cross-arm64-${{ github.sha }}
           path: ci-artifacts/cross-arm64/runtime-bundle.tar.gz
@@ -137,7 +137,7 @@ jobs:
           retention-days: 14
       - name: Retain validation evidence and sample runtime/debug outputs
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sonic-build-infra-${{ matrix.arch }}-${{ github.sha }}
           # Raw BEPs, action graphs and spawn logs are private job diagnostics.
@@ -226,7 +226,7 @@ jobs:
         run: python3 toolchains/sysroot/tests/validate_cross.py run --bundle cross-artifacts/runtime-bundle.tar.gz --artifacts ci-artifacts/cross-runtime
       - name: Retain native ARM64 execution evidence
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sonic-cross-runtime-arm64-${{ github.sha }}
           path: ci-artifacts/cross-runtime/validation.json
