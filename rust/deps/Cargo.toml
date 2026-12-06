@@ -39,7 +39,7 @@ opentelemetry-otlp = { version = "0.25", features = ["metrics", "tonic"] }
 opentelemetry-proto = { version = "0.25", features = ["gen-tonic", "metrics", "tonic"] }
 opentelemetry-semantic-conventions = { version = "0.25" }
 opentelemetry-stdout = { version = "0.25" }
-opentelemetry_sdk = { version = "0.25", features = ["rt-tokio"] }
+opentelemetry_sdk = { version = "0.32", features = ["rt-tokio"] }
 paste = { version = "1.0.15" }
 prost = { version = "0.13" }
 prost-types = { version = "0.13" }
@@ -87,7 +87,7 @@ proc-macro2 = { version = "1.0" }
 prost-build = { version = "=0.13.1" }
 quote = { version = "1.0" }
 serde_serializer_quick_unsupported = { version = "=0.1.2" }
-serde_with = { version = "=3.12.0", features = [] }
+serde_with = { version = "=3.21.0", features = [] }
 signal-hook = { version = "=0.3.17" }
 strum = { version = "=0.26.3", features = ["derive"] }
 strum_macros = { version = "=0.26.4" }
