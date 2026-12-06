@@ -22,7 +22,7 @@ env_logger = { version = "0.11.6" }
 futures-timer = { version = "3.0.4" }
 genetlink = { version = "0.2" }
 getset = { version = "0.1" }
-injectorpp = { git = "https://github.com/microsoft/injectorppforrust.git", rev = "c7317906a1d514ef99bf2fbd4c943908c265d280" }
+injectorpp = { git = "https://github.com/microsoft/injectorppforrust.git", rev = "eaf60983decdc38368ceadb53b3cd3b3cab10026" }
 lazy_static = { version = "1.4" }
 libc = { version = "0.2.158" }
 log = { version = "0.4.22" }
