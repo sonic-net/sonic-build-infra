@@ -76,7 +76,7 @@ contracts = { version = "=0.6.3", features = [] }
 dashmap = { version = "=6.0.1", features = [] }
 derivative = { version = "=2.2.0" }
 enumset = { version = "=1.1.5" }
-file-rotate = { version = "=0.7.6" }
+file-rotate = { version = "=0.9.0" }
 futures-core = { version = "0.3" }
 futures-util = { version = "0.3", features = [] }
 hex = { version = "0.4", features = [] }
