@@ -73,7 +73,7 @@ atomic_enum = { version = "=0.3.0" }
 better-panic = { version = "=0.3.0" }
 bollard = { version = "=0.17.1", features = ["chrono"] }
 contracts = { version = "=0.6.3", features = [] }
-dashmap = { version = "=6.0.1", features = [] }
+dashmap = { version = "=6.2.1", features = [] }
 derivative = { version = "=2.2.0" }
 enumset = { version = "=1.1.5" }
 file-rotate = { version = "=0.7.6" }
@@ -97,7 +97,7 @@ tokio-util = { version = "=0.7.14", features = ["rt"] }
 tonic-build = { version = "=0.12.1", features = [] }
 tower = { version = "0.4", features = ["util"] }
 tracing-error = { version = "0.2" }
-uuid = { version = "=1.15.1", features = ["v4"] }
+uuid = { version = "=1.29.3", features = ["v4"] }
 
 # DASH HA uses these majors alongside the older shared consumer interfaces.
 syn3 = { package = "syn", version = "=3.0.10" }
