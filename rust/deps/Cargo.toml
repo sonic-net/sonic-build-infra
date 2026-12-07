@@ -20,7 +20,7 @@ criterion = { version = "0.5", features = ["async_tokio", "html_reports"] }
 epoll = "=4.4.0"
 env_logger = { version = "0.11.6" }
 futures-timer = { version = "3.0.4" }
-genetlink = { version = "0.2" }
+genetlink = { version = "0.3" }
 getset = { version = "0.1" }
 injectorpp = { git = "https://github.com/microsoft/injectorppforrust.git", rev = "eaf60983decdc38368ceadb53b3cd3b3cab10026" }
 lazy_static = { version = "1.4" }
