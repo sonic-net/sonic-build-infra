@@ -1811,6 +1811,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "netlink-packet-core"
+version = "0.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d6e2daf9a8c2e21302714706860a0e6be02e03d17294ecc66b354ea7d4059dd"
+
+[[package]]
 name = "netlink-packet-generic"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3155,7 +3161,7 @@ dependencies = [
  "libc",
  "log",
  "mio",
- "netlink-packet-core 0.7.0",
+ "netlink-packet-core 0.9.0",
  "netlink-packet-generic 0.3.3",
  "netlink-packet-utils",
  "netlink-sys",
