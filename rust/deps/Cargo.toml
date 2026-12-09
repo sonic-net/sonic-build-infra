@@ -11,7 +11,7 @@ resolver = "2"
 [dependencies]
 ahash = { version = "0.8.11" }
 async-trait = { version = "0.1" }
-bindgen = { version = "0.70.1" }
+bindgen = { version = "0.73.0" }
 byteorder = { version = "1.5.0" }
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["cargo", "derive", "string", "unicode", "unstable-styles", "wrap_help"] }
