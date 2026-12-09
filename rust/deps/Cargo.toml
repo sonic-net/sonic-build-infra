@@ -43,7 +43,7 @@ opentelemetry_sdk = { version = "0.25", features = ["rt-tokio"] }
 paste = { version = "1.0.15" }
 prost = { version = "0.13" }
 prost-types = { version = "0.13" }
-rand = { version = "0.8.5" }
+rand = { version = "0.10.0" }
 reqwest = { version = "0.12", default-features = false, features = ["json"] }
 reqwest-middleware = { version = "0.3" }
 reqwest-tracing = { version = "0.5", features = ["opentelemetry_0_25"] }
