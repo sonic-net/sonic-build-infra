@@ -3,42 +3,6 @@
   "extends": ["local>sonic-net/sonic-pipelines//renovate/default"],
   "packageRules": [
     {
-      "description": "opentelemetry-otlp builds on tonic, tonic on prost, and tracing-opentelemetry on opentelemetry, each below 1.0 where a minor update breaks. They take their new versions together, so one pull request updates them all; apart, each one fails the build alone",
-      "matchManagers": ["cargo"],
-      "matchPackageNames": ["/^opentelemetry/", "/^tonic/", "/^prost/", "tracing-opentelemetry"],
-      "matchUpdateTypes": ["minor"],
-      "matchCurrentVersion": "<1.0.0",
-      "groupName": "opentelemetry, tonic and prost"
-    },
-    {
-      "description": "netlink-packet-generic builds on netlink-packet-core, and genetlink on both, each below 1.0 where a minor update breaks. They take their new versions together, so one pull request updates them all; apart, the SWSS code that mixes their types fails to build",
-      "matchManagers": ["cargo"],
-      "matchPackageNames": ["genetlink", "/^netlink-/"],
-      "matchUpdateTypes": ["minor"],
-      "matchCurrentVersion": "<1.0.0",
-      "groupName": "rust-netlink"
-    },
-    {
-      "description": "tokio-util 0.7.18 and later need a newer tokio than the ~1.38 that opentelemetry-otlp 0.25 allows, and 0.7.17 needs newer tokio APIs with the rt feature (see rust/deps/README.md). It moves with the opentelemetry update that lifts that bound, so a patch or minor update joins that pull request; alone, Cargo cannot resolve it",
-      "matchManagers": ["cargo"],
-      "matchPackageNames": ["tokio-util"],
-      "matchUpdateTypes": ["patch", "minor"],
-      "groupName": "opentelemetry, tonic and prost"
-    },
-    {
-      "description": "human-panic 2.0.6 and later need a newer uuid than the pinned one. They take their new versions together, so one pull request updates both; alone, Cargo cannot resolve human-panic",
-      "matchManagers": ["cargo"],
-      "matchPackageNames": ["human-panic", "uuid"],
-      "matchUpdateTypes": ["patch", "minor"],
-      "groupName": "uuid and human-panic"
-    },
-    {
-      "description": "Patch and minor updates of tokio-util, human-panic and uuid share their group's branch, instead of a separate patch branch, so each pull request carries the whole set",
-      "matchManagers": ["cargo"],
-      "matchPackageNames": ["tokio-util", "human-panic", "uuid"],
-      "separateMinorPatch": false
-    },
-    {
       "description": "Renovate merges the updates the preset labels automerge: security updates below a major version, except patched modules. It merges on a later run, once every check on the head commit has passed, not only the required ones, and the renovate-approve app has approved the pull request. Reviewers are still assigned, so one that fails reaches them.",
       "matchJsonata": ["isVulnerabilityAlert = true and $not('patched-module' in addLabels)"],
       "matchUpdateTypes": ["patch", "minor"],

@@ -1,5 +1,0 @@
-common --registry=https://raw.githubusercontent.com/sonic-net/sonic-bazel-registry/main
-common --registry=https://bcr.bazel.build/
-
-# Native ARM64 CI can forward the same config used by its component build.
-common:aarch64 --platforms=@platforms//host:host
