@@ -187,7 +187,9 @@ Normal build actions never execute uv or mutate a lock. Missing/stale input
 records, changed source metadata, modified lock files, missing installed packages
 or wrong installed versions fail with `update_command`. The CLI `check` command
 can also validate plan/requirements/lock/input consistency before installation;
-it takes the same four input options as `update` and performs no mutation.
+it takes the same four input options as `update` and performs no mutation. For a
+lock another tool generates, `check --external-lock` takes only `--plan` and
+`--lock` (see `wheel_layer.md`).
 
 `//python/tests:runtime_lock_test` covers source graph and marker contracts.
 `python/tests:runtime_lock_tests.bzl` exposes `runtime_lock_update_test(name, uv)`

@@ -12,12 +12,13 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 import zipfile
 
-from runtime_lock import RuntimeLockError, check, locked_packages, update
+from runtime_lock import RuntimeLockError, check, check_external, locked_packages, update
 from runtime_lock_test import plan, source
 
 
@@ -148,6 +149,24 @@ class RealUvUpdateTest(unittest.TestCase):
         self.lock.write_text(self.lock.read_text() + "# changed\n")
         with self.assertRaisesRegex(RuntimeLockError, "lock content changed"):
             check(value, self.req, self.lock, self.inputs)
+
+    def test_universal_lock_generated_elsewhere_is_checked_for_the_target(self):
+        # The consumer generates and checks this lock itself (H4 in sonic-net/SONiC#2714).
+        wheel(self.links, "fixture-crossplatform", "1.0", ["fixture-transitive>=1", "fixture-windows ; sys_platform == 'win32'"])
+        wheel(self.links, "fixture-windows", "1.0")
+        sources = self.root / "host.in"
+        sources.write_text("fixture-crossplatform\n")
+        subprocess.run([str(UV), "--cache-dir", str(self.cache), "pip", "compile", str(sources), "--universal",
+                        "--python-version", "3.11", "--generate-hashes", "--no-index", "--find-links", str(self.links),
+                        "--output-file", str(self.lock)], check=True, capture_output=True)
+        text = self.lock.read_text()
+        self.assertIn("fixture-windows==1.0 ; sys_platform == 'win32'", text)
+        value = plan([source("image-service", requires=["fixture-crossplatform"])], roots=["image-service"],
+                     python_version="3.11", uv_version=UV_VERSION)
+        self.assertEqual(set(check_external(value, self.lock)), {"fixture-crossplatform", "fixture-transitive"})
+        value["sources"][0]["requires_dist"].append("fixture-added")
+        with self.assertRaisesRegex(RuntimeLockError, "lacks required distribution: fixture-added"):
+            check_external(value, self.lock)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,9 @@
 
 PEP 508 requirements, versions and marker evaluation use the pinned packaging
 library. Only the explicit update command invokes uv or writes workspace locks.
+A lock that another tool generates (for example a `uv pip compile --universal`
+lock the consumer keeps under its own check) can be checked with
+`check --external-lock` instead.
 """
 
 import argparse
@@ -164,8 +167,12 @@ def requirements_text(plan):
     return "# Generated from source Requires-Dist for this target environment.\n" + "".join(value + "\n" for value in requests)
 
 
-def locked_packages(content):
-    """Parse uv's hash-locked requirements output with standard requirements."""
+def locked_packages(content, environment=None):
+    """Parse uv's hash-locked requirements output with standard requirements.
+
+    With a target environment, lines whose marker does not apply are skipped,
+    as pip skips them, so a universal lock reads as the target installs it.
+    """
     logical = content.replace("\\\n", " ")
     packages = {}
     for line in logical.splitlines():
@@ -177,6 +184,8 @@ def locked_packages(content):
         hashes = re.findall(r"--hash=sha256:([a-f0-9]{64})(?=\s|$)", line)
         requirement_text = re.sub(r"\s+--hash=\S+", "", line).strip()
         requirement = Requirement(requirement_text)
+        if environment is not None and requirement.marker is not None and not requirement.marker.evaluate(environment):
+            continue
         if not hashes:
             raise RuntimeLockError("locked distribution has no SHA256 hashes: " + str(requirement))
         pins = list(requirement.specifier)
@@ -191,13 +200,30 @@ def locked_packages(content):
     return packages
 
 
-def validate_lock(plan, content):
-    packages = locked_packages(content)
+def validate_lock(plan, content, external=False):
+    """Return the third-party distributions the lock installs on the plan's target.
+
+    A lock this tool generates never names a source distribution. A lock
+    another tool generates may also serve installs that take those names from
+    the lock: it may name one only at the version the plan's source provides,
+    and that name is then not expected from the third-party layer.
+    """
+    environment = target_environment(plan["python_version"], plan["python_platform"], plan.get("marker_environment"))
+    packages = locked_packages(content, environment)
     requests, _ = external_requests(plan)
     provided = {canonicalize_name(name) for name in plan.get("source_distributions", [])}
     provided.update(canonicalize_name(source["distribution"]) for source in plan["sources"])
-    if set(packages) & provided:
-        raise RuntimeLockError("source distributions appeared in external runtime lock: " + ", ".join(sorted(set(packages) & provided)))
+    overlap = set(packages) & provided
+    if overlap and not external:
+        raise RuntimeLockError("source distributions appeared in external runtime lock: " + ", ".join(sorted(overlap)))
+    sources = {canonicalize_name(source["distribution"]): source for source in plan["sources"]}
+    for name in sorted(overlap):
+        package, source = packages[name], sources.get(name)
+        if source is None:
+            raise RuntimeLockError(f"lock pins {package['requirement']}, a source distribution with no producer in the plan")
+        if package["version"] is None or Version(package["version"]) != Version(source["version"]):
+            raise RuntimeLockError(f"lock pins {package['requirement']}, but the plan's source provides {name}=={source['version']}")
+        del packages[name]
     for raw in requests:
         requirement = Requirement(raw)
         name = canonicalize_name(requirement.name)
@@ -231,6 +257,24 @@ def check(plan, requirements, lock, inputs):
     return record
 
 
+def check_external(plan, lock):
+    """Check a lock another tool generates; never invoke a resolver.
+
+    The lock's owner checks that the lock matches its own sources. This checks
+    that it covers the plan: every request from the roots and the source
+    closure is locked at a version that satisfies it, so the lock is stale here
+    when a root or a source's Requires-Dist moves past it. The third-party
+    packages' own requirements are checked from their installed metadata by
+    verify_installation, which the Bazel check always runs.
+    """
+    if plan.get("constraints"):
+        # Only uv applies constraints, and runtime_lock never resolves this lock.
+        raise RuntimeLockError("a lock another tool generates takes its constraints in its own sources; "
+                               "remove them from the plan: " + ", ".join(item["label"] for item in plan["constraints"]))
+    if not Path(lock).is_file():
+        raise RuntimeLockError("missing runtime lock input: " + str(lock))
+    return validate_lock(plan, Path(lock).read_bytes().decode(), external=True)
+
 
 def installed_distributions(archives, site_packages=None):
     result = {}
@@ -261,8 +305,8 @@ def installed_distributions(archives, site_packages=None):
     return result
 
 
-def verify_installation(plan, lock_content, source_tars, third_party_tars):
-    expected_external = validate_lock(plan, lock_content)
+def verify_installation(plan, lock_content, source_tars, third_party_tars, external=False):
+    expected_external = validate_lock(plan, lock_content, external)
     expected_sources = {canonicalize_name(source["distribution"]): source for source in plan["sources"]
                         if canonicalize_name(source["distribution"]) in plan["selected_sources"]}
     sources = installed_distributions(source_tars, plan.get("site_packages"))
@@ -412,12 +456,17 @@ def main(argv=None):
     export.add_argument("--output", required=True)
     for name in ("check", "update"):
         command = commands.add_parser(name)
-        for field in ("plan", "requirements", "lock", "inputs"):
+        for field in ("plan", "lock"):
             command.add_argument("--" + field, required=True)
+        # A check of a lock another tool generates has no requests or record.
+        for field in ("requirements", "inputs"):
+            command.add_argument("--" + field, required=name == "update")
         if name == "update":
             command.add_argument("--uv", required=True)
             command.add_argument("--cache-dir")
         else:
+            command.add_argument("--external-lock", action="store_true",
+                                 help="check a lock another tool generates; omit --requirements and --inputs")
             command.add_argument("--validation-tar")
             command.add_argument("--source-tar", action="append", default=[])
             command.add_argument("--third-party-tar", action="append", default=[])
@@ -432,9 +481,17 @@ def main(argv=None):
             update(read_json(args.plan), args.requirements, args.lock, args.inputs, args.uv, args.cache_dir)
         else:
             plan = read_json(args.plan)
-            check(plan, args.requirements, args.lock, args.inputs)
+            if args.external_lock:
+                if args.requirements is not None or args.inputs is not None:
+                    raise RuntimeLockError("--external-lock takes no --requirements or --inputs")
+                check_external(plan, args.lock)
+            elif not (args.requirements and args.inputs):
+                raise RuntimeLockError("check needs --requirements and --inputs, or --external-lock")
+            else:
+                check(plan, args.requirements, args.lock, args.inputs)
             if args.verify_installation:
-                verify_installation(plan, Path(args.lock).read_text(), args.source_tar, args.third_party_tar)
+                verify_installation(plan, Path(args.lock).read_text(), args.source_tar, args.third_party_tar,
+                                    args.external_lock)
             if args.validation_tar:
                 with tarfile.open(args.validation_tar, "w", format=tarfile.GNU_FORMAT):
                     pass
