@@ -2816,6 +2816,20 @@
         "python3-pip-whl:amd64",
         "python3-setuptools-whl:amd64"
       ]
+    },
+    "dhcp_server_runtime_debian": {
+      "include_transitive": true,
+      "packages": [
+        "kea-dhcp4-server:amd64",
+        "kea-dhcp4-server:arm64",
+        "tcpdump:amd64",
+        "tcpdump:arm64"
+      ],
+      "suites": [
+        "trixie",
+        "trixie-updates",
+        "trixie-security"
+      ]
     }
   },
   "pinned_packages": [
