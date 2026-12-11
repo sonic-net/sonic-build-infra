@@ -67,6 +67,15 @@ class SourcePackageTest(unittest.TestCase):
         metadata = BytesParser().parsebytes(source.generated["METADATA"])
         self.assertEqual(metadata["Requires-Dist"], 'speed>=1; (python_version >= \'3.12\') and extra == \'fast\'')
 
+    def test_requires_file_lines_in_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            requires = Path(directory) / "install-requirements.txt"
+            requires.write_text("# comment\nzeta==1.0\n\n-c constraints.txt\nalpha>=2  # why\n")
+            source = PackageSource(self.spec(requires_file=str(requires)))
+            metadata = BytesParser().parsebytes(source.generated["METADATA"])
+            self.assertEqual(metadata.get_all("Requires-Dist"), ["zeta==1.0", "alpha>=2"])
+            self.assertEqual(source.runtime["requires_dist"], ["zeta==1.0", "alpha>=2"])
+
     def test_executable_paths_preserve_scripts_with_regular_modules(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -58,6 +58,11 @@ def _install_impl(ctx):
     if ctx.file.description_file:
         values["description_file"] = ctx.file.description_file.path
         inputs.append(ctx.file.description_file)
+    if ctx.file.requires_file:
+        if ctx.attr.requires:
+            fail("`requires` and `requires_file` are mutually exclusive. Please update {}".format(ctx.label))
+        values["requires_file"] = ctx.file.requires_file.path
+        inputs.append(ctx.file.requires_file)
     values.update({
         "files": files,
         "site_packages": ctx.attr.site_packages,
@@ -96,6 +101,7 @@ source_package_install = rule(
         "distribution": attr.string(mandatory = True),
         "version": attr.string(mandatory = True),
         "requires": attr.string_list(),
+        "requires_file": attr.label(allow_single_file = True, doc = "A requirements file, one requirement per line, as py_wheel's requires_file. Mutually exclusive with requires."),
         "python_requires": attr.string(),
         "extra_requires": attr.string_list_dict(),
         "entry_points": attr.string_list_dict(),
