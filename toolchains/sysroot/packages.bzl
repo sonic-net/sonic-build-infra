@@ -8,14 +8,14 @@ DEBIAN_SUITES = {
         gcc_major = "12",
         gcc_version = "12.2.0-14-deb12u1",
         glibc_version = "2.36-9-deb12u14",
-        linux_libc_dev_version = "6.1.177-1",
+        linux_libc_dev_version = "6.1.192-3",
     ),
     "trixie": struct(
         compiler_version = "14.2.0",
         gcc_major = "14",
         gcc_version = "14.2.0-19",
-        glibc_version = "2.41-12-deb13u3",
-        linux_libc_dev_version = "6.12.96-1",
+        glibc_version = "2.41-12-deb13u5",
+        linux_libc_dev_version = "6.12.118-1",
     ),
 }
 
@@ -44,7 +44,7 @@ _BOOKWORM_SYSROOT_REPOS = {
         "bookworm_libnsl-dev-amd64_1.3.0-2",
         "bookworm_libnsl2-amd64_1.3.0-2",
         "bookworm_libquadmath0-amd64_12.2.0-14-deb12u1",
-        "bookworm-security_libssl3-amd64_3.0.20-1_deb12u2",
+        "bookworm-security_libssl3-amd64_3.0.22-1_deb12u2",
         "bookworm_libstdc---12-dev-amd64_12.2.0-14-deb12u1",
         "bookworm_libstdc--6-amd64_12.2.0-14-deb12u1",
         "bookworm_libtirpc-common-amd64_1.3.3-ds-1",
@@ -52,7 +52,7 @@ _BOOKWORM_SYSROOT_REPOS = {
         "bookworm_libtirpc3-amd64_1.3.3-ds-1",
         "bookworm_libtsan2-amd64_12.2.0-14-deb12u1",
         "bookworm_libubsan1-amd64_12.2.0-14-deb12u1",
-        "bookworm-security_linux-libc-dev-amd64_6.1.177-1",
+        "bookworm-security_linux-libc-dev-amd64_6.1.192-3",
         "bookworm_rpcsvc-proto-amd64_1.4.3-1",
     ],
     "arm64": [
@@ -78,7 +78,7 @@ _BOOKWORM_SYSROOT_REPOS = {
         "bookworm_liblsan0-arm64_12.2.0-14-deb12u1",
         "bookworm_libnsl-dev-arm64_1.3.0-2",
         "bookworm_libnsl2-arm64_1.3.0-2",
-        "bookworm-security_libssl3-arm64_3.0.20-1_deb12u2",
+        "bookworm-security_libssl3-arm64_3.0.22-1_deb12u2",
         "bookworm_libstdc---12-dev-arm64_12.2.0-14-deb12u1",
         "bookworm_libstdc--6-arm64_12.2.0-14-deb12u1",
         "bookworm_libtirpc-common-arm64_1.3.3-ds-1",
@@ -86,7 +86,7 @@ _BOOKWORM_SYSROOT_REPOS = {
         "bookworm_libtirpc3-arm64_1.3.3-ds-1",
         "bookworm_libtsan2-arm64_12.2.0-14-deb12u1",
         "bookworm_libubsan1-arm64_12.2.0-14-deb12u1",
-        "bookworm-security_linux-libc-dev-arm64_6.1.177-1",
+        "bookworm-security_linux-libc-dev-arm64_6.1.192-3",
         "bookworm_rpcsvc-proto-arm64_1.4.3-1",
     ],
 }
