@@ -5,13 +5,37 @@ load("@rules_cc//cc:cc_import.bzl", "cc_import")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 load("@rules_python//python:py_library.bzl", "py_library")
 load("@rules_python//python:py_test.bzl", "py_test")
-load("@sonic_wheel_pip//:requirements.bzl", "requirement")
 load(":py_native_library.bzl", "py_native_library")
 
 exports_files([
     "wheel_requirements.in",
     "wheel_requirements_lock.txt",
+    "workspace_lock.py",
 ])
+
+# Keep lock maintenance usable before the build root has a lock to import.
+# Dependencies below use hub labels directly, so loading this package does not
+# require the pip extension to create its repositories first.
+[
+    py_binary(
+        name = "lock_" + command,
+        srcs = ["workspace_lock.py"],
+        main = "workspace_lock.py",
+        args = [
+            "--uv-runfile=$(rlocationpath @sonic_workspace_uv//:uv)",
+            "--uv-version-runfile=$(rlocationpath @sonic_workspace_uv//:version)",
+            command,
+        ],
+        data = [
+            "@sonic_workspace_uv//:uv",
+            "@sonic_workspace_uv//:version",
+        ],
+        python_version = "3.11",
+        visibility = ["//visibility:public"],
+        deps = ["@rules_python//python/runfiles"],
+    )
+    for command in ["update", "check", "export"]
+]
 
 py_test(
     name = "py_native_library_test",
@@ -69,7 +93,7 @@ py_binary(
     srcs = ["wheel_layer_builder.py"],
     python_version = "3.11",
     visibility = ["//visibility:public"],
-    deps = [requirement("installer"), requirement("packaging")],
+    deps = ["@sonic_wheel_pip//installer:pkg", "@sonic_wheel_pip//packaging:pkg"],
 )
 
 py_test(
@@ -80,7 +104,7 @@ py_test(
     ],
     imports = ["."],
     python_version = "3.11",
-    deps = [":runtime_lock_lib", requirement("installer"), requirement("packaging")],
+    deps = [":runtime_lock_lib", "@sonic_wheel_pip//installer:pkg", "@sonic_wheel_pip//packaging:pkg"],
 )
 
 py_binary(
@@ -92,7 +116,7 @@ py_binary(
     imports = ["."],
     main = "source_package_builder.py",
     python_version = "3.11",
-    deps = [requirement("installer"), requirement("packaging")],
+    deps = ["@sonic_wheel_pip//installer:pkg", "@sonic_wheel_pip//packaging:pkg"],
 )
 
 py_library(
@@ -103,7 +127,7 @@ py_library(
     ],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = [requirement("installer"), requirement("packaging")],
+    deps = ["@sonic_wheel_pip//installer:pkg", "@sonic_wheel_pip//packaging:pkg"],
 )
 
 py_library(
@@ -111,7 +135,7 @@ py_library(
     srcs = ["runtime_lock.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-    deps = [requirement("packaging")],
+    deps = ["@sonic_wheel_pip//packaging:pkg"],
 )
 
 py_binary(
@@ -121,5 +145,5 @@ py_binary(
     main = "runtime_lock.py",
     python_version = "3.11",
     visibility = ["//visibility:public"],
-    deps = [requirement("packaging")],
+    deps = ["@sonic_wheel_pip//packaging:pkg"],
 )

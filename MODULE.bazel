@@ -383,6 +383,9 @@ python.defaults(python_version = "3.11")
 python.toolchain(python_version = "3.11")
 python.toolchain(python_version = "3.13")
 
+workspace_uv = use_extension("//python:workspace_lock.bzl", "workspace_uv")
+use_repo(workspace_uv, "sonic_workspace_uv")
+
 # Installation tools run on the execution platform. The installer wheel is pure
 # Python; its resolver version does not select the target image's Python ABI.
 wheel_pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")

@@ -5,43 +5,16 @@ standard metadata; no resolver result is mocked and every hash comes from bytes.
 """
 
 import argparse
-import base64
 import copy
-import csv
 import hashlib
-import io
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
-import zipfile
 
 from runtime_lock import RuntimeLockError, check, locked_packages, update
-from runtime_lock_test import plan, source
-
-
-def wheel(directory, name, version, requires=()):
-    canonical = name.replace("-", "_")
-    filename = f"{canonical}-{version}-py3-none-any.whl"
-    dist = f"{canonical}-{version}.dist-info"
-    files = {
-        canonical + ".py": f"VERSION = '{version}'\n".encode(),
-        dist + "/METADATA": (f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n" +
-                             "".join("Requires-Dist: " + dep + "\n" for dep in requires)).encode(),
-        dist + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
-    }
-    record = io.StringIO()
-    writer = csv.writer(record, lineterminator="\n")
-    for path, contents in sorted(files.items()):
-        writer.writerow([path, "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(contents).digest()).rstrip(b"=").decode(), len(contents)])
-    writer.writerow([dist + "/RECORD", "", ""])
-    files[dist + "/RECORD"] = record.getvalue().encode()
-    output = directory / filename
-    with zipfile.ZipFile(output, "w") as archive:
-        for path, contents in files.items():
-            archive.writestr(path, contents)
-    return output
+from runtime_lock_test import plan, source, wheel
 
 
 class RealUvUpdateTest(unittest.TestCase):
