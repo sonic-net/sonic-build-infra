@@ -86,16 +86,19 @@ python_runtime_plan = rule(
 def _check_impl(ctx):
     validation = ctx.actions.declare_file(ctx.label.name + ".tar")
     source_tars = depset(transitive = [target[PythonRuntimeInfo].tars for target in ctx.attr.sources]).to_list()
+    if ctx.file.requirements and ctx.file.inputs:
+        owned = ["--requirements", ctx.file.requirements, "--inputs", ctx.file.inputs]
+    elif not ctx.file.requirements and not ctx.file.inputs:
+        owned = ["--external-lock"]
+    else:
+        fail("give both requirements and inputs for a lock runtime_lock generates, or neither for a lock another tool generates")
     arguments = [
         "check",
         "--plan",
         ctx.file.plan,
-        "--requirements",
-        ctx.file.requirements,
         "--lock",
         ctx.file.lock,
-        "--inputs",
-        ctx.file.inputs,
+    ] + owned + [
         "--validation-tar",
         validation,
         "--update-command",
@@ -109,7 +112,7 @@ def _check_impl(ctx):
     _run(
         ctx,
         arguments,
-        [ctx.file.plan, ctx.file.requirements, ctx.file.lock, ctx.file.inputs] + source_tars + ctx.files.third_party,
+        [ctx.file.plan, ctx.file.lock] + ctx.files.requirements + ctx.files.inputs + source_tars + ctx.files.third_party,
         [validation],
         "PythonRuntimeLockCheck",
     )
@@ -120,24 +123,29 @@ python_runtime_lock_check = rule(
     doc = "Validate reviewed lock inputs read-only and produce an empty TAR only on success.",
     attrs = dict(_EXECUTION_ATTRS, **{
         "plan": attr.label(allow_single_file = True, mandatory = True),
-        "requirements": attr.label(allow_single_file = True, mandatory = True),
+        "requirements": attr.label(allow_single_file = True, doc = "Omit with inputs for a lock another tool generates."),
         "lock": attr.label(allow_single_file = True, mandatory = True),
-        "inputs": attr.label(allow_single_file = True, mandatory = True),
+        "inputs": attr.label(allow_single_file = True, doc = "Omit with requirements for a lock another tool generates."),
         "update_command": attr.string(mandatory = True),
         "sources": attr.label_list(providers = [PythonRuntimeInfo]),
         "third_party": attr.label_list(allow_files = True),
     }),
 )
 
-def checked_python_runtime(name, plan, requirements, lock, inputs, sources = [], third_party = [], inherited_sources = [], inherited_third_party = [], update_command = "", **kwargs):
+def checked_python_runtime(name, plan, requirements = None, lock = None, inputs = None, sources = [], third_party = [], inherited_sources = [], inherited_third_party = [], update_command = "", **kwargs):
     """Assemble runtime TARs with a mandatory, read-only lock freshness check.
 
     Args:
         name: Final runtime TAR target consumed by OCI or rootfs.
         plan: python_runtime_plan target, independent of the lock.
-        requirements: Checked-in exported external dependency requests.
+        requirements: Checked-in exported external dependency requests. Omit it
+            and inputs when another tool generates the lock (for example a
+            `uv pip compile --universal` lock under the consumer's own check):
+            the check then requires the lock to cover the plan's requests for
+            its target, reading only the lines whose markers apply there.
         lock: Checked-in requirements_lock.txt consumed by pip.parse.
         inputs: Checked-in input identity/digest record from runtime_lock update.
+            Omit it together with requirements for a lock another tool generates.
         sources: Source installation targets or python_runtime_packages collectors.
         third_party: New third-party installation TARs added by this consumer.
         inherited_sources: Parent-layer source providers checked without reinstalling.
@@ -149,6 +157,8 @@ def checked_python_runtime(name, plan, requirements, lock, inputs, sources = [],
     """
     if not update_command:
         fail("checked_python_runtime requires the actual update_command")
+    if not lock:
+        fail("checked_python_runtime requires lock")
     python_runtime_lock_check(
         name = name + "_lock_check",
         plan = plan,
