@@ -47,7 +47,8 @@ def example_distribution():
 package-relative paths. It does not walk `PyInfo` dependencies. Resources are
 explicit files. To install outside site-packages, use standard wheel content
 paths `<normalized_distribution>-<version>.data/{scripts,headers,data}/...`.
-The shared metadata attributes are `distribution`, `version`, `requires`,
+The shared metadata attributes are `distribution`, `version`, `requires` (or
+`requires_file`, read as `py_wheel` reads it),
 `python_requires`, `extra_requires`, `entry_points`, `python_tag`, `abi`,
 `platform`, `summary`, `license`, `author`, `author_email`, and `homepage`.
 Use a normalized version and target-appropriate tags. A component's wheel rule

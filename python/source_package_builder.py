@@ -72,6 +72,12 @@ class PackageSource(WheelSource):
         for license_file in license_files:
             header(metadata, "License-File", license_file)
         requires = list(spec.get("requires", []))
+        if spec.get("requires_file"):
+            # Read the file as py_wheel's requires_file: skip blank, comment and option lines.
+            for line in Path(spec["requires_file"]).read_text(encoding="utf-8").splitlines():
+                line = line.partition("#")[0].strip()
+                if line and not line.startswith("-"):
+                    requires.append(line)
         for extra, requirements in spec.get("extra_requires", {}).items():
             header(metadata, "Provides-Extra", extra)
             for requirement in requirements:
