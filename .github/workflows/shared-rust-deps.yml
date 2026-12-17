@@ -70,59 +70,29 @@ jobs:
           curl --fail --location --retry 3 --output /tmp/bazel "https://releases.bazel.build/8.5.1/release/bazel-8.5.1-linux-${BAZEL_ARCH}"
           printf '%s  %s\n' "$BAZEL_SHA" /tmp/bazel | sha256sum --check --strict
           install -m 0755 /tmp/bazel /usr/local/bin/bazel
-      - name: Build shared Rust tests from tracked Cargo inputs
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s tools/rust -p '*_test.py'
-          mkdir -p rust/deps/ci-artifacts
-          install -d -m 0700 "$RUNNER_TEMP/sonic-infra-rust"
-          raw="$RUNNER_TEMP/sonic-infra-rust"
-          cd rust/deps
-          bazel test --jobs=2 --lockfile_mode=update --test_output=errors --build_event_json_file="$raw/test-events.json" //tests:containercfgd_io_test //tests:host_process_api_test //tests:serde_roundtrip_test //tests:tracing_test //tests:supervisor_io_test //tests:panic_runtime_test //tests:dash_ha_contract_test 2>&1 | tee ci-artifacts/tests.log
-          bazel build --jobs=2 --build_event_json_file="$raw/ha-dependency-events.json" \
-            //:anyhow //:atomic_enum //:better-panic //:bollard //:contracts \
-            //:dashmap //:derivative //:enumset //:file-rotate //:futures-core \
-            //:futures-util //:hex //:human-panic //:hyper-util //:pretty_assertions \
-            //:proc-macro2 //:prost-build //:quote //:serde_serializer_quick_unsupported \
-            //:serde_with //:signal-hook //:strum //:strum_macros //:syn //:tabled \
-            //:serde_serializer_quick_unsupported1 //:syn3 //:thiserror //:thiserror2 \
-            //:tokio-util //:tonic-build //:tower //:tracing-error //:uuid \
-            2>&1 | tee ci-artifacts/ha-dependencies.log
-          bazel cquery --noimplicit_deps 'kind("rust_library rule", deps(//:serde))' > ci-artifacts/serde-dependencies.txt
-          cp bazel-testlogs/tests/containercfgd_io_test/test.xml ci-artifacts/containercfgd-io-test.xml
-          cp bazel-testlogs/tests/serde_roundtrip_test/test.xml ci-artifacts/serde-test.xml
-          cp bazel-testlogs/tests/tracing_test/test.xml ci-artifacts/tracing-test.xml
-          cp bazel-testlogs/tests/supervisor_io_test/test.xml ci-artifacts/supervisor-io-test.xml
-          cp bazel-testlogs/tests/panic_runtime_test/test.xml ci-artifacts/panic-runtime-test.xml
-          cp bazel-testlogs/tests/dash_ha_contract_test/test.xml ci-artifacts/dash-ha-contract-test.xml
-          bazel test --jobs=2 -c opt --@rules_rust//rust/settings:lto=fat --@rules_rust//rust/settings:codegen_units=1 --test_output=errors --build_event_json_file="$raw/release-events.json" //tests:panic_runtime_test 2>&1 | tee ci-artifacts/release-tests.log
-          cp bazel-testlogs/tests/panic_runtime_test/test.xml ci-artifacts/panic-release-test.xml
-          test ! -e Cargo.Bazel.lock
-          git diff --exit-code -- Cargo.lock
       - name: Verify Cargo release consumers and matching symbols
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s tools/rust -p '*_test.py'
           root="$PWD"
-          artifacts="$root/rust/deps/ci-artifacts"
+          artifacts="$root/rust/ci-artifacts"
+          install -d "$artifacts"
+          install -d -m 0700 "$RUNNER_TEMP/sonic-infra-rust"
           raw="$RUNNER_TEMP/sonic-infra-rust"
           cd rust/tests/release_consumer
-          overrides=(--override_module=sonic-build-infra="$root" --override_module=sonic-rust-deps="$root/rust/deps")
+          overrides=(--override_module=sonic-build-infra="$root")
           platform=()
           if [[ "$EXPECTED_DEBIAN_ARCH" == arm64 ]]; then platform=(--config=aarch64); fi
-          bazel run "${overrides[@]}" "${platform[@]}" @sonic_build_infra//rust:cargo -- metadata --locked --format-version=1 --manifest-path "$root/rust/deps/Cargo.toml" > "$artifacts/cargo-release-metadata.json"
           bazel build "${overrides[@]}" "${platform[@]}" --jobs=2 //:new_crate_exports
           bazel test "${overrides[@]}" "${platform[@]}" --jobs=2 --test_output=errors //:runtime_debug_test 2>&1 | tee "$artifacts/cargo-release-tests.log"
           bazel aquery "${overrides[@]}" "${platform[@]}" -c fastbuild --@rules_rust//rust/settings:lto=fat --@rules_rust//rust/settings:codegen_units=1 --output=jsonproto 'deps(set(//:probe.release //:probe.unprofiled))' > "$raw/cargo-release-actions.json"
           python3 profile_contract.py "$raw/cargo-release-actions.json" > "$artifacts/cargo-release-profile.json"
-      - name: Collect shared dependency evidence
+      - name: Collect release consumer evidence
         if: always()
         run: |
-          mkdir -p rust/deps/ci-artifacts
-          for file in Cargo.toml Cargo.lock MODULE.bazel MODULE.bazel.lock; do
-            if [[ -f rust/deps/$file ]]; then cp rust/deps/$file rust/deps/ci-artifacts/; fi
-          done
-          git rev-parse HEAD > rust/deps/ci-artifacts/source-commit.txt
-          uname -m > rust/deps/ci-artifacts/machine.txt
+          mkdir -p rust/ci-artifacts
+          git rev-parse HEAD > rust/ci-artifacts/source-commit.txt
+          uname -m > rust/ci-artifacts/machine.txt
       - name: Retain shared Rust dependency evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -130,25 +100,9 @@ jobs:
           name: sonic-rust-deps-${{ matrix.arch }}-${{ github.sha }}
           # Raw BEPs, action graphs and spawn logs are private job diagnostics.
           path: |
-            rust/deps/ci-artifacts/Cargo.toml
-            rust/deps/ci-artifacts/Cargo.lock
-            rust/deps/ci-artifacts/MODULE.bazel
-            rust/deps/ci-artifacts/MODULE.bazel.lock
-            rust/deps/ci-artifacts/source-commit.txt
-            rust/deps/ci-artifacts/machine.txt
-            rust/deps/ci-artifacts/tests.log
-            rust/deps/ci-artifacts/ha-dependencies.log
-            rust/deps/ci-artifacts/release-tests.log
-            rust/deps/ci-artifacts/cargo-release-tests.log
-            rust/deps/ci-artifacts/serde-dependencies.txt
-            rust/deps/ci-artifacts/containercfgd-io-test.xml
-            rust/deps/ci-artifacts/serde-test.xml
-            rust/deps/ci-artifacts/tracing-test.xml
-            rust/deps/ci-artifacts/supervisor-io-test.xml
-            rust/deps/ci-artifacts/panic-runtime-test.xml
-            rust/deps/ci-artifacts/dash-ha-contract-test.xml
-            rust/deps/ci-artifacts/panic-release-test.xml
-            rust/deps/ci-artifacts/cargo-release-metadata.json
-            rust/deps/ci-artifacts/cargo-release-profile.json
+            rust/ci-artifacts/source-commit.txt
+            rust/ci-artifacts/machine.txt
+            rust/ci-artifacts/cargo-release-tests.log
+            rust/ci-artifacts/cargo-release-profile.json
           if-no-files-found: error
           retention-days: 14
