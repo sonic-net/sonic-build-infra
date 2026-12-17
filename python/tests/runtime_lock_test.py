@@ -1,6 +1,8 @@
 """Runtime-lock contract from the user-approved dependency handoff and PEP 508."""
 
+import base64
 import copy
+import csv
 import hashlib
 import json
 import io
@@ -11,6 +13,7 @@ import tarfile
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import runtime_lock
@@ -20,6 +23,30 @@ from runtime_lock import (
     installed_distributions, make_plan, requirements_text, target_environment,
     validate_lock, verify_installation,
 )
+
+
+def wheel(directory, name, version, requires=(), extras=()):
+    canonical = name.replace("-", "_")
+    filename = f"{canonical}-{version}-py3-none-any.whl"
+    dist = f"{canonical}-{version}.dist-info"
+    files = {
+        canonical + ".py": f"VERSION = '{version}'\n".encode(),
+        dist + "/METADATA": (f"Metadata-Version: 2.1\nName: {name}\nVersion: {version}\n" +
+                             "".join("Requires-Dist: " + dep + "\n" for dep in requires) +
+                             "".join("Provides-Extra: " + extra + "\n" for extra in extras)).encode(),
+        dist + "/WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
+    }
+    record = io.StringIO()
+    writer = csv.writer(record, lineterminator="\n")
+    for path, contents in sorted(files.items()):
+        writer.writerow([path, "sha256=" + base64.urlsafe_b64encode(hashlib.sha256(contents).digest()).rstrip(b"=").decode(), len(contents)])
+    writer.writerow([dist + "/RECORD", "", ""])
+    files[dist + "/RECORD"] = record.getvalue().encode()
+    output = directory / filename
+    with zipfile.ZipFile(output, "w") as archive:
+        for path, contents in files.items():
+            archive.writestr(path, contents)
+    return output
 
 
 def source(name, version="1.2", requires=(), extras=(), python=">=3.11"):

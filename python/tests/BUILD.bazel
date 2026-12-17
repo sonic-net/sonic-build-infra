@@ -233,6 +233,26 @@ py_test(
 
 exports_files(["runtime_lock_update_test.py"])
 
+py_test(
+    name = "workspace_lock_test",
+    srcs = ["workspace_lock_test.py"],
+    args = [
+        "$(rlocationpath //python:workspace_lock.py)",
+        "$(rlocationpath @sonic_workspace_uv//:uv)",
+        "$(rlocationpath @sonic_workspace_uv//:version)",
+    ],
+    data = [
+        "//python:workspace_lock.py",
+        "@sonic_workspace_uv//:uv",
+        "@sonic_workspace_uv//:version",
+    ],
+    python_version = "3.11",
+    deps = [
+        ":runtime_lock_test_support",
+        "@rules_python//python/runfiles",
+    ],
+)
+
 py_library(
     name = "runtime_lock_test_support",
     srcs = ["runtime_lock_test.py"],

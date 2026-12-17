@@ -71,6 +71,7 @@ tests=(
   //python/tests:inherited_runtime_test
   //python/tests:source_package_builder_test
   //python/tests:site_packages_test
+  //python/tests:workspace_lock_test
   //apt:selection_test
   //apt:inputs_test
   //apt:dependencies_test
