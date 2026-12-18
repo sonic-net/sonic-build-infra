@@ -107,7 +107,7 @@ serde_serializer_quick_unsupported1 = { package = "serde_serializer_quick_unsupp
 # Keep the earlier sysinfo and procfs APIs available to other VS consumers.
 daemonize = { version = "=0.5.0" }
 pnet = { version = "=0.35.0" }
-procfs = { version = "=0.17.0" }
+procfs = { version = "=0.18.0" }
 procfs_0_18 = { package = "procfs", version = "=0.18.0" }
 psutil = { version = "=3.3.0" }
 sysinfo = { version = "=0.35.2" }
