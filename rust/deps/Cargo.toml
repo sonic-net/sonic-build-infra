@@ -31,7 +31,7 @@ netlink-packet-core = { version = "0.7" }
 netlink-packet-generic = { version = "0.3" }
 netlink-packet-utils = { version = "0.5" }
 netlink-sys = { version = "0.8" }
-nix = { version = "=0.27.1", features = ["signal", "process"] }
+nix = { version = "=0.32.0", features = ["signal", "process"] }
 once_cell = { version = "1.18.0" }
 opentelemetry = { version = "0.25", features = ["metrics", "trace"] }
 opentelemetry-http = { version = "0.25" }
