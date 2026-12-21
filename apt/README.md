@@ -35,9 +35,14 @@ the private Redis fixture used by installed-image checks. FRR, libFIB and the
 OpenSSH client continue to come from their source-owned installation TARs.
 
 The default AMD64 VS host uses `vs_host_debian`; source-built host packages
-and the BMP, DHCP relay, NAT and PMON images select their own build/runtime
-collections from the same graph. The host's Docker CE/CLI 28.5.2 and
-containerd.io 1.7.28 roots retain explicit version constraints.
+and the BMP, DHCP relay, DHCP server, NAT and PMON images select their own
+build/runtime collections from the same graph. The host's Docker CE/CLI 28.5.2
+and containerd.io 1.7.28 roots retain explicit version constraints.
+
+`dhcp_server_runtime_debian` selects `kea-dhcp4-server` and `tcpdump` (with
+their transitive runtime dependencies including `kea-common`,
+`liblog4cplus-2.0.5t64`, and `libpq5`) for AMD64 and ARM64 as required by
+`sonic-buildimage/dockers/docker-dhcp-server`.
 
 A source may declare `origin` and an explicit `suite_keys` map. For example,
 Docker's actual `trixie` suite maps to the logical key `docker-trixie`, while
