@@ -51,10 +51,7 @@ class EvidenceTest(unittest.TestCase):
             'ci-artifacts/shared-sysroot/clang/launcher-test-events.jsonl',
             'ci-artifacts/cross-arm64/gcc/actions.json',
             'ci-artifacts/testlogs/package/test/test.raw.env',
-            'rust/deps/ci-artifacts/test-events.json',
-            'rust/deps/ci-artifacts/ha-dependency-events.json',
-            'rust/deps/ci-artifacts/release-events.json',
-            'rust/deps/ci-artifacts/cargo-release-actions.json',
+            'rust/ci-artifacts/cargo-release-actions.json',
             'runner-private/bazel/tests.bep.json',
         ]
         public_paths = {
@@ -76,10 +73,8 @@ class EvidenceTest(unittest.TestCase):
                 'ci-artifacts/libtool/compiler-argv-validation.json',
             ],
             'shared-rust-deps.yml': [
-                'rust/deps/ci-artifacts/cargo-release-profile.json',
-                'rust/deps/ci-artifacts/cargo-release-metadata.json',
-                'rust/deps/ci-artifacts/serde-test.xml',
-                'rust/deps/ci-artifacts/Cargo.lock',
+                'rust/ci-artifacts/cargo-release-profile.json',
+                'rust/ci-artifacts/cargo-release-tests.log',
             ],
         }
         with tempfile.TemporaryDirectory() as directory:
