@@ -84,16 +84,21 @@ source's Requires-Dist moves past the lock. The lock may name a distribution the
 plan builds from source only at that source's version; it is then expected from
 the source layer, not the third-party layer. A consumer that installs
 `all_whl_requirements` from the same lock must leave the names it builds from
-source out of `third_party`; the installation check fails otherwise. That check
-also verifies the third-party packages' own requirements from their installed
-metadata.
+source out of `third_party`; the installation check fails otherwise. The
+third-party payloads, new and inherited together, must install exactly the
+lock's lines for the target, so each image checks against a lock of its own
+closure; one lock cannot serve images that each install a subset of it. The
+installation check also verifies the third-party packages' own requirements from
+their installed metadata; `check --external-lock` without `--verify-installation`
+checks only the plan's requests.
 
 `runtime_lock` never resolves or writes this lock, and nothing here checks that it
 matches the consumer's sources: that is the consumer's own lock check. The plan's
 `constraints` belong in that lock's own sources and are rejected here; its index
-and `uv_version` settings are not used. Give `python_version` with the patch
-release the image runs (for example `3.13.5`) when the lock is universal: uv can
-split a universal lock on `python_full_version`, and `3.13` reads as `3.13.0`.
+and `uv_version` settings are not used. When the lock's markers test
+`python_full_version`, give `python_version` with the patch release the image
+runs (for example `3.13.5`); the check fails on `3.13`, which would read as
+`3.13.0` and could pick the wrong side of a split.
 
 Optional `runtime_deps` collects other source `PythonRuntimeInfo` providers without
 installing their files in this layer. The provider contains the transitive TARs

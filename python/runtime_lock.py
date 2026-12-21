@@ -172,6 +172,8 @@ def locked_packages(content, environment=None):
 
     With a target environment, lines whose marker does not apply are skipped,
     as pip skips them, so a universal lock reads as the target installs it.
+    Without one, every line counts: a lock that pins a package twice under
+    exclusive markers fails as a duplicate, so read such a lock with its target.
     """
     logical = content.replace("\\\n", " ")
     packages = {}
@@ -200,6 +202,12 @@ def locked_packages(content, environment=None):
     return packages
 
 
+def source_names(plan):
+    names = {canonicalize_name(name) for name in plan.get("source_distributions", [])}
+    names.update(canonicalize_name(source["distribution"]) for source in plan["sources"])
+    return names
+
+
 def validate_lock(plan, content, external=False):
     """Return the third-party distributions the lock installs on the plan's target.
 
@@ -209,10 +217,16 @@ def validate_lock(plan, content, external=False):
     and that name is then not expected from the third-party layer.
     """
     environment = target_environment(plan["python_version"], plan["python_platform"], plan.get("marker_environment"))
+    if len(Version(plan["python_version"]).release) < 3 and "python_full_version" not in (plan.get("marker_environment") or {}):
+        for line in content.replace("\\\n", " ").splitlines():
+            line = line.strip()
+            # Padding 3.13 to 3.13.0 would pick the wrong side of a patch-release split.
+            if line and not line.startswith("#") and "python_full_version" in line.partition(";")[2]:
+                raise RuntimeLockError("the lock's markers test python_full_version; give the plan's python_version "
+                                       "with the patch release the image runs, not " + plan["python_version"])
     packages = locked_packages(content, environment)
     requests, _ = external_requests(plan)
-    provided = {canonicalize_name(name) for name in plan.get("source_distributions", [])}
-    provided.update(canonicalize_name(source["distribution"]) for source in plan["sources"])
+    provided = source_names(plan)
     overlap = set(packages) & provided
     if overlap and not external:
         raise RuntimeLockError("source distributions appeared in external runtime lock: " + ", ".join(sorted(overlap)))
@@ -305,8 +319,8 @@ def installed_distributions(archives, site_packages=None):
     return result
 
 
-def verify_installation(plan, lock_content, source_tars, third_party_tars, external=False):
-    expected_external = validate_lock(plan, lock_content, external)
+def verify_installation(plan, lock_content, source_tars, third_party_tars, external_lock=False):
+    expected_external = validate_lock(plan, lock_content, external_lock)
     expected_sources = {canonicalize_name(source["distribution"]): source for source in plan["sources"]
                         if canonicalize_name(source["distribution"]) in plan["selected_sources"]}
     sources = installed_distributions(source_tars, plan.get("site_packages"))
@@ -314,11 +328,16 @@ def verify_installation(plan, lock_content, source_tars, third_party_tars, exter
     if set(sources) != set(expected_sources):
         raise RuntimeLockError("source installation set differs from plan: expected " +
                                repr(sorted(expected_sources)) + "; got " + repr(sorted(sources)))
+    provided = source_names(plan)
+    for name in sorted(set(external) & provided):
+        if name in expected_sources:
+            raise RuntimeLockError(f"{name} is installed from its source and again from a third-party wheel; "
+                                   "leave it out of third_party")
+        raise RuntimeLockError(f"{name} is a source distribution the plan does not select, but is installed from "
+                               "a third-party wheel; leave it out of third_party")
     if set(external) != set(expected_external):
         raise RuntimeLockError("third-party installation set differs from lock: expected " +
                                repr(sorted(expected_external)) + "; got " + repr(sorted(external)))
-    if set(sources) & set(external):
-        raise RuntimeLockError("a source distribution was also installed from an external wheel")
     for name, source in expected_sources.items():
         expected = {"version": str(Version(source["version"])),
                     "requires_dist": sorted(str(Requirement(value)) for value in source.get("requires_dist", [])),
@@ -466,7 +485,9 @@ def main(argv=None):
             command.add_argument("--cache-dir")
         else:
             command.add_argument("--external-lock", action="store_true",
-                                 help="check a lock another tool generates; omit --requirements and --inputs")
+                                 help="check a lock another tool generates; omit --requirements and --inputs. "
+                                      "Alone it checks only the plan's requests; add --verify-installation to "
+                                      "check the third-party packages' own requirements")
             command.add_argument("--validation-tar")
             command.add_argument("--source-tar", action="append", default=[])
             command.add_argument("--third-party-tar", action="append", default=[])

@@ -143,7 +143,7 @@ def checked_python_runtime(name, plan, requirements = None, lock = None, inputs 
             `uv pip compile --universal` lock under the consumer's own check):
             the check then requires the lock to cover the plan's requests for
             its target, reading only the lines whose markers apply there.
-        lock: Checked-in requirements_lock.txt consumed by pip.parse.
+        lock: Checked-in requirements_lock.txt consumed by pip.parse. Required.
         inputs: Checked-in input identity/digest record from runtime_lock update.
             Omit it together with requirements for a lock another tool generates.
         sources: Source installation targets or python_runtime_packages collectors.
