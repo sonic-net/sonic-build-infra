@@ -15,7 +15,7 @@
         "trixie-updates"
       ],
       "uris": [
-        "https://snapshot.debian.org/archive/debian/20260727T143429Z"
+        "https://snapshot.debian.org/archive/debian/20261128T000915Z"
       ]
     },
     {
@@ -31,7 +31,7 @@
         "trixie-security"
       ],
       "uris": [
-        "https://snapshot.debian.org/archive/debian-security/20260726T121236Z"
+        "https://snapshot.debian.org/archive/debian-security/20261128T000928Z"
       ]
     },
     {
@@ -47,7 +47,7 @@
         "bookworm-updates"
       ],
       "uris": [
-        "https://snapshot.debian.org/archive/debian/20260727T143429Z"
+        "https://snapshot.debian.org/archive/debian/20261128T000915Z"
       ]
     },
     {
@@ -62,7 +62,7 @@
         "bookworm-security"
       ],
       "uris": [
-        "https://snapshot.debian.org/archive/debian-security/20260726T121236Z"
+        "https://snapshot.debian.org/archive/debian-security/20261128T000928Z"
       ]
     },
     {

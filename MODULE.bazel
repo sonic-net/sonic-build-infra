@@ -84,6 +84,18 @@ apt.import_lock(
     sources = "//apt:sources.json",
 )
 
+# The packages this module names by version (compilers, sysroots, build tools)
+# come from this module's lock in their own namespace, even when the root module
+# selects another lock for the namespaces above.
+toolchain_apt = use_extension("//toolchains:apt.bzl", "apt")
+toolchain_apt.sources_file(file = "//apt:sources.json")
+toolchain_apt.import_lock(
+    libraries = True,
+    lock = "//apt:apt.lock.json",
+    requests = "//apt:requests.json",
+    sources = "//apt:sources.json",
+)
+
 # Registered native owners still use this historical Bookworm namespace. Bind
 # their library views to the same production lock rather than resolving again.
 bookworm_apt = use_extension("//toolchains/bookworm:apt.bzl", "apt")
@@ -98,12 +110,12 @@ use_repo(bookworm_apt, "libnl_bookworm_system", "libyang_system_bookworm")
 
 # Preserve historical raw-archive interfaces from the same locked packages.
 use_repo(
-    apt,
+    toolchain_apt,
     build_make_amd64 = "trixie_make-amd64_4.4.1-2",
     build_make_arm64 = "trixie_make-arm64_4.4.1-2",
-    vim_amd64 = "trixie_vim-amd64_2-9.1.1230-2",
-    vim_arm64 = "trixie_vim-arm64_2-9.1.1230-2",
-    vim_runtime = "trixie_vim-runtime-amd64_2-9.1.1230-2",
+    vim_amd64 = "trixie-security_vim-amd64_2-9.1.1230-2-deb13u2",
+    vim_arm64 = "trixie-security_vim-arm64_2-9.1.1230-2-deb13u2",
+    vim_runtime = "trixie-security_vim-runtime-amd64_2-9.1.1230-2-deb13u2",
 )
 
 # Shared collection requests and source inputs are declared in apt/requests.json.
@@ -192,9 +204,9 @@ apt_inputs(
 #
 # Will fail loudly if the versions get out of sync.
 SYSROOT_PACKAGE_REPO_TEMPLATES = [
-    "trixie-security_linux-libc-dev-{arch}_6.12.96-1",
-    "trixie_libc6-{arch}_2.41-12-deb13u3",
-    "trixie_libc6-dev-{arch}_2.41-12-deb13u3",
+    "trixie-security_linux-libc-dev-{arch}_6.12.118-1",
+    "trixie_libc6-{arch}_2.41-12-deb13u5",
+    "trixie_libc6-dev-{arch}_2.41-12-deb13u5",
     "trixie_libgcc-14-dev-{arch}_14.2.0-19",
     "trixie_libgcc-s1-{arch}_14.2.0-19",
     "trixie_libstdc---14-dev-{arch}_14.2.0-19",
@@ -216,18 +228,18 @@ SYSROOT_PACKAGE_REPO_TEMPLATES = [
 
 [
     [
-        use_repo(apt, repo_template.format(arch = arch))
+        use_repo(toolchain_apt, repo_template.format(arch = arch))
         for repo_template in SYSROOT_PACKAGE_REPO_TEMPLATES
     ]
     for arch in NATIVE_ARCHITECTURES
 ]
 
-use_repo(apt, "trixie_libquadmath0-amd64_14.2.0-19")
+use_repo(toolchain_apt, "trixie_libquadmath0-amd64_14.2.0-19")
 
 # Check is a development package without the conventional -dev suffix. Export
 # its pkg-config-selected archive through //apt/check:check from the shared lock.
 use_repo(
-    apt,
+    toolchain_apt,
     check_amd64 = "trixie_check-amd64_0.15.2-3",
     check_arm64 = "trixie_check-arm64_0.15.2-3",
 )
@@ -238,7 +250,7 @@ use_repo(
 GCC_RUNTIME_PACKAGES = {
     "binutils-common": "2.44-3",
     "gcc-14-base": "14.2.0-19",
-    "libc6": "2.41-12+deb13u3",
+    "libc6": "2.41-12+deb13u5",
     "libgcc-s1": "14.2.0-19",
     "libstdc++6": "14.2.0-19",
     "libcc1-0": "14.2.0-19",
@@ -246,22 +258,28 @@ GCC_RUNTIME_PACKAGES = {
     "libmpfr6": "4.2.2-1",
     "libmpc3": "1.3.1-1+b3",
     "libisl23": "0.27-1",
-    "libzstd1": "1.5.7+dfsg-1",
-    "zlib1g": "1:1.3.dfsg+really1.3.1-1+b1",
+    "libzstd1": "1.5.7+dfsg-1+deb13u1",
+    "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1",
     "libjansson4": "2.14-2+b3",
     "libsframe1": "2.44-3",
 }
 
+# The lock records a version that trixie and trixie-security both carry under trixie-security.
+GCC_RUNTIME_SUITES = {
+    "libzstd1": "trixie-security",
+    "zlib1g": "trixie-security",
+}
+
 GCC_RUNTIME_REPOS = {
     arch: {
-        name: "trixie_" + name.replace("+", "-") + "-" + arch + "_" + version.replace("+", "-").replace(":", "-")
+        name: GCC_RUNTIME_SUITES.get(name, "trixie") + "_" + name.replace("+", "-") + "-" + arch + "_" + version.replace("+", "-").replace(":", "-")
         for name, version in GCC_RUNTIME_PACKAGES.items()
     }
     for arch in NATIVE_ARCHITECTURES
 }
 
 [
-    use_repo(apt, repo)
+    use_repo(toolchain_apt, repo)
     for repos in GCC_RUNTIME_REPOS.values()
     for name, repo in repos.items()
     # These packages were already imported for the shared sysroot above.
@@ -311,7 +329,7 @@ NATIVE_GCC_REPOS = {
 }
 
 [
-    use_repo(apt, repo)
+    use_repo(toolchain_apt, repo)
     for repos in NATIVE_GCC_REPOS.values()
     for repo in repos
 ]
@@ -345,7 +363,7 @@ CROSS_GCC_REPOS = [
     for name, version in CROSS_GCC_PACKAGES.items()
 ]
 
-[use_repo(apt, repo) for repo in CROSS_GCC_REPOS]
+[use_repo(toolchain_apt, repo) for repo in CROSS_GCC_REPOS]
 
 gcc.debian_toolchain(
     arch = "aarch64",
@@ -472,7 +490,7 @@ use_repo(sysroot_tar, "bsd_tar_toolchains")
 
 # Bookworm archives and native library exports use the same reviewed APT lock.
 use_repo(
-    apt,
+    toolchain_apt,
     "bookworm-security_libgssapi-krb5-2-amd64_1.20.1-2-deb12u5",
     "bookworm-security_libgssapi-krb5-2-arm64_1.20.1-2-deb12u5",
     "bookworm-security_libk5crypto3-amd64_1.20.1-2-deb12u5",
@@ -481,10 +499,10 @@ use_repo(
     "bookworm-security_libkrb5-3-arm64_1.20.1-2-deb12u5",
     "bookworm-security_libkrb5support0-amd64_1.20.1-2-deb12u5",
     "bookworm-security_libkrb5support0-arm64_1.20.1-2-deb12u5",
-    "bookworm-security_libssl3-amd64_3.0.20-1_deb12u2",
-    "bookworm-security_libssl3-arm64_3.0.20-1_deb12u2",
-    "bookworm-security_linux-libc-dev-amd64_6.1.177-1",
-    "bookworm-security_linux-libc-dev-arm64_6.1.177-1",
+    "bookworm-security_libssl3-amd64_3.0.22-1_deb12u2",
+    "bookworm-security_libssl3-arm64_3.0.22-1_deb12u2",
+    "bookworm-security_linux-libc-dev-amd64_6.1.192-3",
+    "bookworm-security_linux-libc-dev-arm64_6.1.192-3",
     "bookworm_binutils-aarch64-linux-gnu-amd64_2.40-2",
     "bookworm_binutils-aarch64-linux-gnu-arm64_2.40-2",
     "bookworm_binutils-amd64_2.40-2",
@@ -587,8 +605,8 @@ use_repo(
     "bookworm_libubsan1-amd64_12.2.0-14-deb12u1",
     "bookworm_libubsan1-arm64-cross-amd64_12.2.0-14cross1",
     "bookworm_libubsan1-arm64_12.2.0-14-deb12u1",
-    "bookworm_libzstd1-amd64_1.5.4-dfsg2-5",
-    "bookworm_libzstd1-arm64_1.5.4-dfsg2-5",
+    "bookworm-security_libzstd1-amd64_1.5.4-dfsg2-5-deb12u1",
+    "bookworm-security_libzstd1-arm64_1.5.4-dfsg2-5-deb12u1",
     "bookworm_linux-libc-dev-arm64-cross-amd64_6.1.4-1cross1",
     "bookworm_rpcsvc-proto-amd64_1.4.3-1",
     "bookworm_rpcsvc-proto-arm64_1.4.3-1",
@@ -650,7 +668,7 @@ gcc.debian_toolchain(
         "@bookworm_libnsl-dev-amd64_1.3.0-2//:data.tar.xz",
         "@bookworm_libnsl2-amd64_1.3.0-2//:data.tar.xz",
         "@bookworm_libquadmath0-amd64_12.2.0-14-deb12u1//:data.tar.xz",
-        "@bookworm-security_libssl3-amd64_3.0.20-1_deb12u2//:data.tar.xz",
+        "@bookworm-security_libssl3-amd64_3.0.22-1_deb12u2//:data.tar.xz",
         "@bookworm_libstdc---12-dev-amd64_12.2.0-14-deb12u1//:data.tar.xz",
         "@bookworm_libstdc--6-amd64_12.2.0-14-deb12u1//:data.tar.xz",
         "@bookworm_libtirpc-common-amd64_1.3.3-ds-1//:data.tar.xz",
@@ -658,8 +676,8 @@ gcc.debian_toolchain(
         "@bookworm_libtirpc3-amd64_1.3.3-ds-1//:data.tar.xz",
         "@bookworm_libtsan2-amd64_12.2.0-14-deb12u1//:data.tar.xz",
         "@bookworm_libubsan1-amd64_12.2.0-14-deb12u1//:data.tar.xz",
-        "@bookworm_libzstd1-amd64_1.5.4-dfsg2-5//:data.tar.xz",
-        "@bookworm-security_linux-libc-dev-amd64_6.1.177-1//:data.tar.xz",
+        "@bookworm-security_libzstd1-amd64_1.5.4-dfsg2-5-deb12u1//:data.tar.xz",
+        "@bookworm-security_linux-libc-dev-amd64_6.1.192-3//:data.tar.xz",
         "@bookworm_rpcsvc-proto-amd64_1.4.3-1//:data.tar.xz",
         "@bookworm_zlib1g-amd64_1-1.2.13.dfsg-1//:data.tar.xz",
     ],
@@ -713,7 +731,7 @@ gcc.debian_toolchain(
         "@bookworm_libmpfr6-arm64_4.2.0-1//:data.tar.xz",
         "@bookworm_libnsl-dev-arm64_1.3.0-2//:data.tar.xz",
         "@bookworm_libnsl2-arm64_1.3.0-2//:data.tar.xz",
-        "@bookworm-security_libssl3-arm64_3.0.20-1_deb12u2//:data.tar.xz",
+        "@bookworm-security_libssl3-arm64_3.0.22-1_deb12u2//:data.tar.xz",
         "@bookworm_libstdc---12-dev-arm64_12.2.0-14-deb12u1//:data.tar.xz",
         "@bookworm_libstdc--6-arm64_12.2.0-14-deb12u1//:data.tar.xz",
         "@bookworm_libtirpc-common-arm64_1.3.3-ds-1//:data.tar.xz",
@@ -721,8 +739,8 @@ gcc.debian_toolchain(
         "@bookworm_libtirpc3-arm64_1.3.3-ds-1//:data.tar.xz",
         "@bookworm_libtsan2-arm64_12.2.0-14-deb12u1//:data.tar.xz",
         "@bookworm_libubsan1-arm64_12.2.0-14-deb12u1//:data.tar.xz",
-        "@bookworm_libzstd1-arm64_1.5.4-dfsg2-5//:data.tar.xz",
-        "@bookworm-security_linux-libc-dev-arm64_6.1.177-1//:data.tar.xz",
+        "@bookworm-security_libzstd1-arm64_1.5.4-dfsg2-5-deb12u1//:data.tar.xz",
+        "@bookworm-security_linux-libc-dev-arm64_6.1.192-3//:data.tar.xz",
         "@bookworm_rpcsvc-proto-arm64_1.4.3-1//:data.tar.xz",
         "@bookworm_zlib1g-arm64_1-1.2.13.dfsg-1//:data.tar.xz",
     ],
@@ -770,7 +788,7 @@ gcc.debian_toolchain(
         "@bookworm_libstdc--6-arm64-cross-amd64_12.2.0-14cross1//:data.tar.xz",
         "@bookworm_libtsan2-arm64-cross-amd64_12.2.0-14cross1//:data.tar.xz",
         "@bookworm_libubsan1-arm64-cross-amd64_12.2.0-14cross1//:data.tar.xz",
-        "@bookworm_libzstd1-amd64_1.5.4-dfsg2-5//:data.tar.xz",
+        "@bookworm-security_libzstd1-amd64_1.5.4-dfsg2-5-deb12u1//:data.tar.xz",
         "@bookworm_linux-libc-dev-arm64-cross-amd64_6.1.4-1cross1//:data.tar.xz",
         "@bookworm_zlib1g-amd64_1-1.2.13.dfsg-1//:data.tar.xz",
     ],
