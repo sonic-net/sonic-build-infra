@@ -1,5 +1,6 @@
 """Executable build tools with declared interpreters and Debian runtimes."""
 
+load("//platforms:trixie_runtime.bzl", "trixie_runtime_binary")
 load("//toolchains/gcc:gcc.bzl", "GCC_METADATA")
 
 PythonRuntimeInfo = provider(fields = ["interpreter", "files"])
@@ -179,7 +180,7 @@ def _executable_impl(ctx):
     if ctx.attr.binary and ctx.attr.tool:
         fail("Select either a packaged tool name or a source-built binary")
     if ctx.attr.binary:
-        invocation = '--binary "$runfiles/' + _runfile(ctx, ctx.executable.binary) + '" "$runfiles/' + _runfile(ctx, ctx.file.runtime) + '" "$runfiles"'
+        invocation = '--binary "$runfiles/' + _runfile(ctx, ctx.file.binary) + '" "$runfiles/' + _runfile(ctx, ctx.file.runtime) + '" "$runfiles"'
     elif ctx.attr.tool:
         invocation = '"' + ctx.attr.tool + '" "$runfiles/' + _runfile(ctx, ctx.file.runtime) + '"'
     else:
@@ -216,7 +217,7 @@ exec "$runfiles/{python}" -E -s "$runfiles/{launcher}" {invocation} "$@"
         transitive_files = python.files,
     ).merge(ctx.attr.runtime[DefaultInfo].default_runfiles)
     if ctx.attr.binary:
-        runfiles = runfiles.merge(ctx.runfiles(files = [ctx.executable.binary])).merge(ctx.attr.binary[DefaultInfo].default_runfiles)
+        runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file.binary])).merge(ctx.attr.binary[DefaultInfo].default_runfiles)
     ctx.actions.write(executable, script, is_executable = True)
     return [DefaultInfo(
         executable = executable,
@@ -228,7 +229,7 @@ build_tool = rule(
     executable = True,
     attrs = {
         "tool": attr.string(doc = "Tool name exported by the selected runtime manifest."),
-        "binary": attr.label(executable = True, cfg = "exec", doc = "Source-built executable, used instead of tool."),
+        "binary": attr.label(allow_single_file = True, cfg = "exec", doc = "Source-built executable, used instead of tool."),
         "_launcher": attr.label(default = Label(":launcher.py"), allow_single_file = True, cfg = "exec"),
         "runtime": attr.label(default = Label(":runtime"), allow_single_file = True, cfg = "exec"),
         "_python": attr.label(default = Label(":python_runtime"), providers = [PythonRuntimeInfo], cfg = "exec"),
@@ -272,5 +273,14 @@ def source_build_tool(name, binary, runtime = Label(":source_runtime"), **kwargs
 
     The default uses the compiler sysroot. An embedded Python tool may select
     foreign_runtime to use its matching APT libraries and standard library.
+    The launcher starts the binary with a Trixie loader and libraries, so the
+    binary is built for Trixie even when the build host is older.
     """
-    build_tool(name = name, binary = binary, runtime = runtime, **kwargs)
+    trixie_runtime_binary(
+        name = name + "_trixie_binary",
+        actual = binary,
+        tags = ["manual"],
+        testonly = kwargs.get("testonly", False),
+        visibility = ["//visibility:private"],
+    )
+    build_tool(name = name, binary = ":" + name + "_trixie_binary", runtime = runtime, **kwargs)
